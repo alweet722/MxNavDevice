@@ -2,40 +2,40 @@
 
 bool NameParser::pushPacket(const uint8_t *data)
 {
-    const uint8_t _msgCount = data[2];
-    const uint8_t _msgIdx = data[3];
+    const uint8_t msgCount = data[2];
+    const uint8_t msgIdx = data[3];
 
-    if (_msgCount == 0)
+    if (msgCount == 0)
         return false;
-    if (_msgIdx >= _msgCount)
+    if (msgIdx >= msgCount)
         return false;
 
-    if (_expectedCount != _msgCount)
-        reset(_msgCount);
+    if (m_expectedCount != msgCount)
+        reset(msgCount);
 
-    if (_received[_msgIdx])
+    if (m_received[msgIdx])
         return isComplete();
 
-    const size_t offset = static_cast<size_t>(_msgIdx) * 4;
+    const size_t offset = static_cast<size_t>(msgIdx) * 4;
     for (int i = 0; i < 4; ++i)
     {
-        _buffer[offset + i] = data[i + 4];
+        m_buffer[offset + i] = data[i + 4];
     }
 
-    _received[_msgIdx] = true;
-    _receivedCount++;
+    m_received[msgIdx] = true;
+    m_receivedCount++;
 
     return isComplete();
 }
 
 bool NameParser::isComplete() const
 {
-    return _expectedCount > 0 && _receivedCount == _expectedCount;
+    return m_expectedCount > 0 && m_receivedCount == m_expectedCount;
 }
 
-std::string NameParser::getName() const
+std::string NameParser::trimName() const
 {
-    std::string s(_buffer.begin(), _buffer.end());
+    std::string s(m_buffer.begin(), m_buffer.end());
     while (!s.empty() && s.back() == '\0')
         s.pop_back();
     return s;
@@ -48,9 +48,9 @@ void NameParser::clear()
 
 void NameParser::reset(uint8_t count)
 {
-    _expectedCount = count;
-    _receivedCount = 0;
+    m_expectedCount = count;
+    m_receivedCount = 0;
 
-    _buffer.assign(static_cast<size_t>(count) * 4, 0);
-    _received.assign(count, false);
+    m_buffer.assign(static_cast<size_t>(count) * 4, 0);
+    m_received.assign(count, false);
 }

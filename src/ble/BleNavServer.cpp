@@ -6,36 +6,36 @@ static constexpr const char *SERVICE_UUID = "6b7b3c93-1fdc-4f5b-97be-14adb4ffbf4
 class BleNavServer::NavCallbacks : public NimBLECharacteristicCallbacks
 {
 public:
-    explicit NavCallbacks(BleNavServer *parent) : _parent(parent) {}
+    explicit NavCallbacks(BleNavServer *parent) : m_parent(parent) {}
     void onWrite(NimBLECharacteristic *ch, NimBLEConnInfo &) override
     {
         std::string v = ch->getValue();
-        if (_parent && _parent->_rxCb)
-            _parent->_rxCb((const uint8_t *)v.data(), v.size());
+        if (m_parent && m_parent->m_rxCb)
+            m_parent->m_rxCb((const uint8_t *)v.data(), v.size());
     };
 
 private:
-    BleNavServer *_parent;
+    BleNavServer *m_parent;
 };
 
 class BleNavServer::ServerCallbacks : public NimBLEServerCallbacks
 {
 public:
-    explicit ServerCallbacks(BleNavServer *parent) : _parent(parent) {}
+    explicit ServerCallbacks(BleNavServer *parent) : m_parent(parent) {}
     void onConnect(NimBLEServer *, NimBLEConnInfo &) override
     {
-        if (_parent && _parent->_connCb)
-            _parent->_connCb(true);
+        if (m_parent && m_parent->m_connCb)
+            m_parent->m_connCb(true);
     }
     void onDisconnect(NimBLEServer *, NimBLEConnInfo &, int) override
     {
-        if (_parent && _parent->_connCb)
-            _parent->_connCb(false);
+        if (m_parent && m_parent->m_connCb)
+            m_parent->m_connCb(false);
         NimBLEDevice::startAdvertising();
     }
 
 private:
-    BleNavServer *_parent;
+    BleNavServer *m_parent;
 };
 
 void BleNavServer::begin(const std::string &deviceName)

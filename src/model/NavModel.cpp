@@ -5,66 +5,81 @@ NameParser n;
 
 NavModel::NavModel()
 {
-    _st.type = LEFT;
-    _st.dist = 0;
-    _st.exit = 0;
-    _st.flag = NORMAL;
-    _st.eta = {0, 0};
-    _st.distLeft = 0;
-    _st.color = 0;
-    _st.name = "";
+    m_st.type = LEFT;
+    m_st.dist = 0;
+    m_st.exit = 0;
+    m_st.flag = NORMAL;
+    m_st.eta = {0, 0};
+    m_st.distLeft = 0;
+    m_st.color = 0;
+    m_st.name = "";
 }
 
 void NavModel::setConnected(bool c)
 {
-    portENTER_CRITICAL(&_mux);
-    _connected = c;
-    portEXIT_CRITICAL(&_mux);
+    portENTER_CRITICAL(&m_mux);
+    m_connected = c;
+    portEXIT_CRITICAL(&m_mux);
 }
 
 bool NavModel::getConnected() const
 {
-    portENTER_CRITICAL(&_mux);
-    bool c = _connected;
-    portEXIT_CRITICAL(&_mux);
+    portENTER_CRITICAL(&m_mux);
+    bool c = m_connected;
+    portEXIT_CRITICAL(&m_mux);
     return c;
 }
 
 void NavModel::setCurrentPage(Page p)
 {
-    portENTER_CRITICAL(&_mux);
-    _currentPage = p;
-    portEXIT_CRITICAL(&_mux);
+    portENTER_CRITICAL(&m_mux);
+    m_currentPage = p;
+    portEXIT_CRITICAL(&m_mux);
 }
 
 Page NavModel::getCurrentPage() const
 {
-    portENTER_CRITICAL(&_mux);
-    Page p = _currentPage;
-    portEXIT_CRITICAL(&_mux);
+    portENTER_CRITICAL(&m_mux);
+    Page p = m_currentPage;
+    portEXIT_CRITICAL(&m_mux);
     return p;
 }
 
 void NavModel::setColor(uint16_t c)
 {
-    portENTER_CRITICAL(&_mux);
-    _st.color = c;
-    portEXIT_CRITICAL(&_mux);
+    portENTER_CRITICAL(&m_mux);
+    m_st.color = c;
+    portEXIT_CRITICAL(&m_mux);
 }
 
 uint16_t NavModel::getColor() const
 {
-    portENTER_CRITICAL(&_mux);
-    uint16_t c = _st.color;
-    portEXIT_CRITICAL(&_mux);
+    portENTER_CRITICAL(&m_mux);
+    uint16_t c = m_st.color;
+    portEXIT_CRITICAL(&m_mux);
     return c;
+}
+
+void NavModel::setName(const char *n)
+{
+    portENTER_CRITICAL(&m_mux);
+    m_st.name = n;
+    portEXIT_CRITICAL(&m_mux);
+}
+
+const char *NavModel::getName(void) const
+{
+    portENTER_CRITICAL(&m_mux);
+    std::string n = m_st.name;
+    portEXIT_CRITICAL(&m_mux);
+    return n.c_str();
 }
 
 NavSnapshot NavModel::getSnapshot() const
 {
-    portENTER_CRITICAL(&_mux);
-    NavSnapshot s = _st;
-    portEXIT_CRITICAL(&_mux);
+    portENTER_CRITICAL(&m_mux);
+    NavSnapshot s = m_st;
+    portEXIT_CRITICAL(&m_mux);
     return s;
 }
 
@@ -76,35 +91,35 @@ Page NavModel::applyMessage(const uint8_t *data, size_t len)
     Page data_page = DEF_PAGE;
     MessageType type = getMessageType(data);
 
-    portENTER_CRITICAL(&_mux);
+    portENTER_CRITICAL(&m_mux);
     switch (type)
     {
     case RESET:
-        data_page = _currentPage = DEF_PAGE;
+        data_page = m_currentPage = DEF_PAGE;
         break;
     case NAV:
         data_page = NAV_PAGE;
-        _st.type = (Instruction)data[1];
-        _st.dist = (uint32_t)data[2] | ((uint32_t)data[3] << 8) | ((uint32_t)data[4] << 16) | ((uint32_t)data[5] << 24);
-        _st.exit = (uint8_t)data[6];
+        m_st.type = (Instruction)data[1];
+        m_st.dist = (uint32_t)data[2] | ((uint32_t)data[3] << 8) | ((uint32_t)data[4] << 16) | ((uint32_t)data[5] << 24);
+        m_st.exit = (uint8_t)data[6];
         break;
     case ETA:
         data_page = ETA_PAGE;
-        _st.eta.Hours = (uint8_t)data[1];
-        _st.eta.Minutes = (uint8_t)data[2];
+        m_st.eta.Hours = (uint8_t)data[1];
+        m_st.eta.Minutes = (uint8_t)data[2];
         break;
     case DIST:
         data_page = DIST_PAGE;
-        _st.distLeft = (uint32_t)data[1] | ((uint32_t)data[2] << 8) | ((uint32_t)data[3] << 16) | ((uint32_t)data[4] << 24);
+        m_st.distLeft = (uint32_t)data[1] | ((uint32_t)data[2] << 8) | ((uint32_t)data[3] << 16) | ((uint32_t)data[4] << 24);
         break;
     case STATE:
     {
         data_page = WARNING_PAGE;
-        _st.flag = (Flag)data[1];
-        if (_st.flag != NORMAL)
-            _currentPage = WARNING_PAGE;
+        m_st.flag = (Flag)data[1];
+        if (m_st.flag != NORMAL)
+            m_currentPage = WARNING_PAGE;
         else
-            _currentPage = (Page)_pageIndex;
+            m_currentPage = (Page)m_pageIndex;
         break;
     }
     case PARAMETER:
@@ -114,42 +129,42 @@ Page NavModel::applyMessage(const uint8_t *data, size_t len)
         {
         case NAME:
             if (n.pushPacket(data) && n.isComplete())
-                _st.name = n.getName();
+                m_st.name = n.trimName();
             break;
         case COLOR:
-            _st.color = (uint16_t)data[2] | ((uint16_t)data[3] << 8);
+            m_st.color = (uint16_t)data[2] | ((uint16_t)data[3] << 8);
             break;
         }
         break;
     }
     }
-    portEXIT_CRITICAL(&_mux);
+    portEXIT_CRITICAL(&m_mux);
 
     return data_page;
 }
 
 void NavModel::nextUserPage()
 {
-    portENTER_CRITICAL(&_mux);
-    if (_currentPage == DEF_PAGE)
+    portENTER_CRITICAL(&m_mux);
+    if (m_currentPage == DEF_PAGE)
         return;
-    ++_pageIndex;
-    if (_pageIndex > 2)
-        _pageIndex = 0;
-    _currentPage = (Page)_pageIndex;
-    portEXIT_CRITICAL(&_mux);
+    ++m_pageIndex;
+    if (m_pageIndex > 2)
+        m_pageIndex = 0;
+    m_currentPage = (Page)m_pageIndex;
+    portEXIT_CRITICAL(&m_mux);
 }
 
 void NavModel::prevUserPage()
 {
-    portENTER_CRITICAL(&_mux);
-    if (_currentPage == DEF_PAGE)
+    portENTER_CRITICAL(&m_mux);
+    if (m_currentPage == DEF_PAGE)
         return;
-    --_pageIndex;
-    if (_pageIndex < 0)
-        _pageIndex = 2;
-    _currentPage = (Page)_pageIndex;
-    portEXIT_CRITICAL(&_mux);
+    --m_pageIndex;
+    if (m_pageIndex < 0)
+        m_pageIndex = 2;
+    m_currentPage = (Page)m_pageIndex;
+    portEXIT_CRITICAL(&m_mux);
 }
 
 MessageType NavModel::getMessageType(const uint8_t *data) const

@@ -9,12 +9,12 @@ public:
     using ConnCallback = std::function<void(bool connected)>;
 
     void begin(const std::string &deviceName);
-    void onRx(RxCallback cb) { _rxCb = std::move(cb); }
-    void onConnection(ConnCallback cb) { _connCb = std::move(cb); }
+    void onRx(RxCallback cb) { m_rxCb = std::move(cb); }
+    void onConnection(ConnCallback cb) { m_connCb = std::move(cb); }
 
 private:
-    RxCallback _rxCb;
-    ConnCallback _connCb;
+    RxCallback m_rxCb;
+    ConnCallback m_connCb;
 
     class ServerCallbacks;
     class NavCallbacks;

@@ -9,15 +9,15 @@ class NameParser
 public:
     bool pushPacket(const uint8_t *);
     bool isComplete(void) const;
-    std::string getName(void) const;
+    std::string trimName(void) const;
     void clear(void);
 
 private:
     void reset(uint8_t);
 
-    uint8_t _expectedCount = 0;
-    uint8_t _receivedCount = 0;
+    uint8_t m_expectedCount = 0;
+    uint8_t m_receivedCount = 0;
 
-    std::vector<uint8_t> _buffer;
-    std::vector<bool> _received;
+    std::vector<uint8_t> m_buffer;
+    std::vector<bool> m_received;
 };

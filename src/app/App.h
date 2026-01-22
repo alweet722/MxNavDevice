@@ -21,17 +21,19 @@ private:
     void notifyUIFromISR();
 
 private:
-    Preferences _prefs;
-    std::string _serverName = "MX-NAV";
+    Preferences m_prefs;
+    std::string m_serverName;
 
-    NavModel _model;
-    BleNavServer _server;
-    DisplayUI _ui;
+    NavModel m_model;
+    BleNavServer m_server;
+    DisplayUI m_ui;
 
-    TaskHandle_t _uiTaskHandle = nullptr;
-    volatile bool _dirtyFlag = false;
+    TaskHandle_t m_uiTaskHandle = nullptr;
+    volatile bool m_dirtyFlag = false;
 
-    uint16_t _currentColor = TFT_GREENYELLOW;
+    uint16_t m_currentColor = TFT_GREENYELLOW;
 
-    static App *_self;
+    void m_processRxMessage(const uint8_t *, size_t);
+
+    static App *m_self;
 };

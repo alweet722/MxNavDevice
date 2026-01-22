@@ -90,6 +90,9 @@ public:
     void setColor(uint16_t);
     uint16_t getColor(void) const;
 
+    void setName(const char*);
+    const char* getName(void) const;
+
     void nextUserPage(void);
     void prevUserPage(void);
 
@@ -97,11 +100,11 @@ public:
     ParameterType getParameterType(const uint8_t *data) const;
 
 private:
-    NavSnapshot _st;
-    bool _connected = false;
+    NavSnapshot m_st;
+    bool m_connected = false;
 
-    Page _currentPage = DEF_PAGE;
-    int _pageIndex = 0;
+    Page m_currentPage = DEF_PAGE;
+    int m_pageIndex = 0;
 
-    mutable portMUX_TYPE _mux = portMUX_INITIALIZER_UNLOCKED;
+    mutable portMUX_TYPE m_mux = portMUX_INITIALIZER_UNLOCKED;
 };

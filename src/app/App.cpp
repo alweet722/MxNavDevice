@@ -1,7 +1,6 @@
 #include "App.h"
 #include <Arduino.h>
-#include <sstream>
-#include <iomanip>
+#include <cstring>
 
 #ifdef CONFIG_IDF_TARGET_ESP32S3
 #define DISPLAY_BLK 42
@@ -12,7 +11,7 @@
 #define DISPLAY_BLK 33
 #endif
 
-App *App::_self = nullptr;
+App *App::m_self = nullptr;
 
 static inline void notify(TaskHandle_t h)
 {
@@ -29,36 +28,67 @@ static inline void notifyFromISR(TaskHandle_t h)
 
 void App::notifyUI()
 {
-    if (_uiTaskHandle)
-        notify(_uiTaskHandle);
+    if (m_uiTaskHandle)
+        notify(m_uiTaskHandle);
 }
 
 void App::notifyUIFromISR()
 {
-    if (_uiTaskHandle)
-        notifyFromISR(_uiTaskHandle);
+    if (m_uiTaskHandle)
+        notifyFromISR(m_uiTaskHandle);
+}
+
+void App::m_processRxMessage(const uint8_t *data, size_t len)
+{
+    if (m_model.getMessageType(data) == PARAMETER)
+    {
+        m_model.applyMessage(data, len);
+        switch (m_model.getParameterType(data))
+        {
+        case NAME:
+            m_prefs.putString("dev_id", m_model.getName());
+            return;
+        case COLOR:
+            m_model.setCurrentPage(DEF_PAGE);
+            m_prefs.putUShort("color", m_model.getColor());
+            m_dirtyFlag = true;
+            notifyUI();
+            return;
+        }
+    }
+
+    if (m_model.getCurrentPage() == DEF_PAGE)
+        m_model.setCurrentPage(NAV_PAGE);
+
+    Page dataPage = m_model.applyMessage(data, len);
+    (void)dataPage;
+    if (m_dirtyFlag || dataPage != m_model.getCurrentPage())
+        return;
+
+    m_dirtyFlag = true;
+    notifyUI();
 }
 
 void IRAM_ATTR App::nextPageISR()
 {
-    if (!_self)
+    if (!m_self)
         return;
-    if (_self->_model.getCurrentPage() == DEF_PAGE)
+    if (m_self->m_model.getCurrentPage() == DEF_PAGE)
         return;
-    _self->_model.nextUserPage();
-    _self->_dirtyFlag = true;
-    _self->notifyUIFromISR();
+    m_self->m_model.nextUserPage();
+    m_self->m_dirtyFlag = true;
+    m_self->notifyUIFromISR();
 }
 
 void IRAM_ATTR App::prevPageISR()
 {
-    if (!_self)
+    if (!m_self)
         return;
-    if (_self->_model.getCurrentPage() == DEF_PAGE)
+    if (m_self->m_model.getCurrentPage() == DEF_PAGE)
         return;
-    _self->_model.prevUserPage();
-    _self->_dirtyFlag = true;
-    _self->notifyUIFromISR();
+    m_self->m_model.prevUserPage();
+    m_self->m_dirtyFlag = true;
+    m_self->notifyUIFromISR();
 }
 
 void App::uiTaskTrampoline(void *arg)
@@ -71,18 +101,18 @@ void App::uiTask()
     for (;;)
     {
         ulTaskGenericNotifyTake(0, pdTRUE, portMAX_DELAY);
-        const Page p = _model.getCurrentPage();
-        const NavSnapshot s = _model.getSnapshot();
-        const bool c = _model.getConnected();
+        const Page p = m_model.getCurrentPage();
+        const NavSnapshot s = m_model.getSnapshot();
+        const bool c = m_model.getConnected();
 
-        _ui.render(p, s, c);
-        _dirtyFlag = false;
+        m_ui.render(p, s, c);
+        m_dirtyFlag = false;
     }
 }
 
 void App::begin()
 {
-    _self = this;
+    m_self = this;
 
     pinMode(DISPLAY_BLK, OUTPUT);
 #ifdef CONFIG_IDF_TARGET_ESP32S3
@@ -94,73 +124,53 @@ void App::begin()
 
     Serial.begin(115200);
 
-    _ui.begin();
+    m_ui.begin();
 
-    xTaskCreatePinnedToCore(uiTaskTrampoline, "uiTask", 8192, this, 10, &_uiTaskHandle, 1);
+    xTaskCreatePinnedToCore(uiTaskTrampoline, "uiTask", 8192, this, 10, &m_uiTaskHandle, 1);
 
-    _prefs.begin("mx_nav", false);
-    if (!_prefs.isKey("uuid"))
+    m_prefs.begin("mx_nav", false);
+
+    if (!m_prefs.isKey("dev_id"))
     {
-        uint32_t uuid = random(0xFFFF);
-        _prefs.putUInt("uuid", uuid);
+        String name = "MX-NAV_" + String(random(0xFFFF), HEX);
+        m_prefs.putString("dev_id", name);
     }
+    m_serverName = m_prefs.getString("dev_id").c_str();
+    m_model.setName(m_serverName.c_str());
 
-    std::stringstream s;
-    s << std::hex << _prefs.getUInt("uuid");
-    _serverName = _serverName + "_" + s.str();
-
-    if (!_prefs.isKey("color"))
+    if (!m_prefs.isKey("color"))
     {
-        _prefs.putUShort("color", TFT_GREENYELLOW);
+        m_prefs.putUShort("color", TFT_GREENYELLOW);
     }
-    _model.setColor(_prefs.getUShort("color"));
+    m_model.setColor(m_prefs.getUShort("color"));
 
-    _server.onConnection([this](bool connected)
-                         {
-    _model.setConnected(connected);
+    m_server.onConnection([this](bool connected)
+                          {
+    m_model.setConnected(connected);
     if (!connected) 
-        _model.setCurrentPage(DEF_PAGE);
-    _dirtyFlag = true;
+        m_model.setCurrentPage(DEF_PAGE);
+    m_dirtyFlag = true;
     notifyUI(); });
 
-    _server.onRx([this](const uint8_t *data, size_t len)
-                 {
+    m_server.onRx([this](const uint8_t *data, size_t len)
+                  {
     if (len != 8) 
     {
-        _model.setCurrentPage(DEF_PAGE);
-        _dirtyFlag = true;
+        m_model.setCurrentPage(DEF_PAGE);
+        m_dirtyFlag = true;
         notifyUI();
         return;
     }
 
-    if (_model.getMessageType(data) == PARAMETER && _model.getParameterType(data) == COLOR)
-    {   
-        _model.setCurrentPage(DEF_PAGE); 
-        _model.applyMessage(data, len);
-        _prefs.putUShort("color", _model.getColor());
-        _dirtyFlag = true;
-        notifyUI();
-        return;
-    }
+    m_processRxMessage(data, len); });
 
-    if (_model.getCurrentPage() == DEF_PAGE)
-        _model.setCurrentPage(NAV_PAGE);
+    m_server.begin(m_serverName);
 
-    Page dataPage = _model.applyMessage(data, len);
-    (void)dataPage;
-    if (_dirtyFlag || dataPage != _model.getCurrentPage())
-        return;
-
-    _dirtyFlag = true;
-    notifyUI(); });
-
-    _server.begin(_serverName);
-
-    _model.setCurrentPage(DEF_PAGE);
-    _dirtyFlag = true;
+    m_model.setCurrentPage(DEF_PAGE);
+    m_dirtyFlag = true;
     notifyUI();
 
-    _ui.fadeInBacklight(DISPLAY_BLK);
+    m_ui.fadeInBacklight(DISPLAY_BLK);
 }
 
 void App::loop()

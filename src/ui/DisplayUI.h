@@ -13,17 +13,17 @@ public:
     void fadeInBacklight(int pin);
 
 private:
-    void _allocateMem();
-    void _loadFonts();
-    void _initDisplay();
+    void m_allocateMem(void);
+    void m_loadFonts(void);
+    void m_initDisplay(void);
 
-    void _setStartupDisplay();
-    void _setDisplayConnected(bool connected);
+    void m_setStartupDisplay(void);
+    void m_setDisplayConnected(bool connected);
 
-    void _updateDirections(Instruction type, uint32_t dist, uint8_t exit, uint16_t color);
-    void _updateEta(Time eta, uint16_t color);
-    void _updateDistanceLeft(uint32_t distLeft, uint16_t color);
-    void _updateState(Flag flag, uint16_t color);
+    void m_updateDirections(Instruction type, uint32_t dist, uint8_t exit, uint16_t color);
+    void m_updateEta(Time eta, uint16_t color);
+    void m_updateDistanceLeft(uint32_t distLeft, uint16_t color);
+    void m_updateState(Flag flag, uint16_t color);
 
 private:
     int _colorDepth =
@@ -33,13 +33,13 @@ private:
         8;
 #endif
 
-    TFT_eSPI _display;
-    TFT_eSprite _mainSprite = TFT_eSprite(&_display);
-    TFT_eSprite _exitSprite = TFT_eSprite(&_display);
-    TFT_eSprite _connSprite = TFT_eSprite(&_display);
+    TFT_eSPI m_display;
+    TFT_eSprite m_mainSprite = TFT_eSprite(&m_display);
+    TFT_eSprite m_exitSprite = TFT_eSprite(&m_display);
+    TFT_eSprite m_connSprite = TFT_eSprite(&m_display);
 
-    uint16_t *_pStateBuf = nullptr;
-    uint16_t *_pLogoBuf = nullptr;
-    uint16_t *_pBtBuf = nullptr;
-    uint16_t *_pDirBuf = nullptr;
+    uint16_t *p_stateBuf = nullptr;
+    uint16_t *p_logoBuf = nullptr;
+    uint16_t *p_btBuf = nullptr;
+    uint16_t *p_dirBuf = nullptr;
 };
