@@ -90,8 +90,10 @@ public:
     void setColor(uint16_t);
     uint16_t getColor(void) const;
 
-    void setName(const char*);
-    const char* getName(void) const;
+    void setName(std::string);
+    std::string getName(void) const;
+
+    bool getNameReceived(void) const;
 
     void nextUserPage(void);
     void prevUserPage(void);

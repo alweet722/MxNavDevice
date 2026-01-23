@@ -60,19 +60,27 @@ uint16_t NavModel::getColor() const
     return c;
 }
 
-void NavModel::setName(const char *n)
+void NavModel::setName(std::string n)
 {
     portENTER_CRITICAL(&m_mux);
     m_st.name = n;
     portEXIT_CRITICAL(&m_mux);
 }
 
-const char *NavModel::getName(void) const
+std::string NavModel::getName(void) const
 {
     portENTER_CRITICAL(&m_mux);
     std::string n = m_st.name;
     portEXIT_CRITICAL(&m_mux);
-    return n.c_str();
+    return n;
+}
+
+bool NavModel::getNameReceived(void) const
+{
+    portENTER_CRITICAL(&m_mux);
+    bool r = n.isComplete();
+    portEXIT_CRITICAL(&m_mux);
+    return r;
 }
 
 NavSnapshot NavModel::getSnapshot() const
@@ -124,12 +132,16 @@ Page NavModel::applyMessage(const uint8_t *data, size_t len)
     }
     case PARAMETER:
     {
-        ParameterType _paramType = (ParameterType)data[1];
-        switch (_paramType)
+        ParameterType m_paramType = (ParameterType)data[1];
+        switch (m_paramType)
         {
         case NAME:
             if (n.pushPacket(data) && n.isComplete())
-                m_st.name = n.trimName();
+            {
+                std::string m_rxName = n.trimName();
+                if (m_st.name != m_rxName)
+                    m_st.name = m_rxName;
+            }
             break;
         case COLOR:
             m_st.color = (uint16_t)data[2] | ((uint16_t)data[3] << 8);

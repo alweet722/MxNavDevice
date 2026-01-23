@@ -46,7 +46,11 @@ void App::m_processRxMessage(const uint8_t *data, size_t len)
         switch (m_model.getParameterType(data))
         {
         case NAME:
-            m_prefs.putString("dev_id", m_model.getName());
+            if (m_model.getNameReceived())
+            {
+                m_prefs.putString("dev_id", m_model.getName().c_str());
+                ESP.restart();
+            }
             return;
         case COLOR:
             m_model.setCurrentPage(DEF_PAGE);
