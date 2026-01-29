@@ -57,7 +57,7 @@ void DisplayUI::begin()
     m_allocateMem();
 
     m_display.init();
-    m_display.setRotation(0);
+    m_display.setRotation(1);
     m_display.fillScreen(TFT_BLACK);
 
     m_mainSprite.setColorDepth(_colorDepth);
