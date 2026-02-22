@@ -105,6 +105,7 @@ void DisplayUI::m_updateDirections(Instruction type, uint32_t dist, uint8_t exit
 
     if (exit > 0)
     {
+        m_exitSprite.fillSprite(TFT_BLACK);
         sprintf(exit_text, "Exit %d", exit);
         m_exitSprite.drawString(exit_text, 120, MAIN_TEXT_POS_Y - 40);
         m_exitSprite.pushToSprite(&m_mainSprite, 0, 0);
