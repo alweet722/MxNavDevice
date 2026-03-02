@@ -118,7 +118,7 @@ void DisplayUI::m_updateDirections(Instruction type, uint32_t dist, uint8_t exit
     if (type == END || dist > 1e6)
         return;
     if (dist >= 10000)
-        sprintf(dist_text, "%d km", dist / 1000.0);
+        sprintf(dist_text, "%.0f km", dist / 1000.0);
     else if (dist >= 1000)
         sprintf(dist_text, "%.1f km", dist / 1000.0);
     else
