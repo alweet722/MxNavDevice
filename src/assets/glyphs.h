@@ -17,7 +17,8 @@ const char *paths_directions[15]{
     "/icons/navigation/keep_right.bin",
     "/icons/navigation/finish.bin"};
 
-const char *paths_states[3] = {
+const char *paths_states[4] = {
     "/icons/navigation/normal.bin",
+    "/icons/navigation/wrong_way.bin",
     "/icons/navigation/off_route.bin",
     "/icons/navigation/reroute.bin"};

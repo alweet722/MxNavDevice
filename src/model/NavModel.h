@@ -5,6 +5,7 @@
 enum Flag : uint8_t
 {
     NORMAL,
+    WRONG_WAY,
     OFF_ROUTE,
     REROUTE
 };
