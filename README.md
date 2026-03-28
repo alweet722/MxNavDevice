@@ -1,4 +1,4 @@
-# Navigation Display
+# Navigation Display created specifically for NA and NB Miatas/MX-5
 
 A real-time navigation display system for ESP32-based embedded devices. This project uses Bluetooth Low Energy (BLE) to receive turn-by-turn navigation directions and displays them on a TFT screen with animated direction icons and dynamic ETA/distance information.
 
